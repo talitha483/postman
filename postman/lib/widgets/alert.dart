@@ -8,7 +8,7 @@ class AlertMessage {
       warnafill = Colors.green[200];
       warnagaris = Colors.green;
     } else {
-      warnafill = Colors.pink[200];
+      warnafill = Colors.orange;
       warnagaris = Colors.red;
     }
     SnackBar snackBar = SnackBar(
@@ -31,7 +31,7 @@ class AlertMessage {
         ),
         child: Row(
           children: [
-            Icon(Icons.favorite, color: const Color.fromARGB(255, 229, 172, 205)),
+            Icon(Icons.favorite, color: const Color.fromARGB(255, 175, 106, 40)),
             Padding(
               padding: EdgeInsets.only(left: 8.0),
               child: Text(

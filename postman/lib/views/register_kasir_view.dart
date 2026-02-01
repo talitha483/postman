@@ -10,51 +10,54 @@ class RegisterKasirView extends StatefulWidget {
 }
 
 class _RegisterKasirViewState extends State<RegisterKasirView> {
-  final Color primaryPurple = const Color(0xFF7E57C2);
+  
+  final Color bgDark = const Color(0xFF0F0F0F);
+  final Color cardDark = const Color(0xFF1C1C1C);
+  final Color brownAccent = const Color(0xFF9C5B2A);
+  final Color textLight = Colors.white;
+  final Color textSoft = Colors.white60;
+
+  final _formKey = GlobalKey<FormState>();
+
+  final name = TextEditingController();
+  final email = TextEditingController();
+  final password = TextEditingController();
+
+  final List<String> roleChoice = ["admin", "user"];
+  String? role;
+
+  final UserService user = UserService();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-
+      backgroundColor: bgDark,
       appBar: AppBar(
+        backgroundColor: bgDark,
         elevation: 0,
-        backgroundColor: Colors.white,
         centerTitle: true,
-        iconTheme: IconThemeData(color: primaryPurple),
-        title: Text(
-          "Register",
-          style: TextStyle(
-            color: primaryPurple,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
+        title: Text("Register", style: TextStyle(color: textLight)),
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
         child: Column(
           children: [
-            const SizedBox(height: 10),
-
+            
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 24),
+              padding: const EdgeInsets.symmetric(vertical: 26),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF7E57C2), Color(0xFFEC407A)],
-                ),
+                color: cardDark,
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Column(
-                children: const [
-                  Icon(Icons.person_add_alt_1, color: Colors.white, size: 60),
-                  SizedBox(height: 10),
+                children: [
+                  Icon(Icons.person_add, color: brownAccent, size: 60),
+                  const SizedBox(height: 10),
                   Text(
                     "Tambahkan Pengguna",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: textLight,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -65,21 +68,15 @@ class _RegisterKasirViewState extends State<RegisterKasirView> {
 
             const SizedBox(height: 24),
 
+          
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardDark,
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 10,
-                    offset: Offset(0, 6),
-                  ),
-                ],
               ),
               child: Form(
-                key: formKey,
+                key: _formKey,
                 child: Column(
                   children: [
                     _input(name, "Nama", Icons.person),
@@ -89,58 +86,53 @@ class _RegisterKasirViewState extends State<RegisterKasirView> {
 
                     const SizedBox(height: 24),
 
+                    
                     SizedBox(
                       width: double.infinity,
                       height: 52,
-                      child: ElevatedButton.icon(
-                        icon: const Icon(Icons.save, color: Colors.white),
-                        label: const Text(
-                          "DAFTAR",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1,
-                          ),
-                        ),
+                      child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryPurple,
+                          backgroundColor: brownAccent,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          elevation: 5,
                         ),
-                        onPressed: () async {
-                          if (formKey.currentState!.validate()) {
-                            var data = {
-                              "name": name.text,
-                              "email": email.text,
-                              "password": password.text,
-                              "role": role,
-                            };
-
-                            var result = await user.registerUser(data);
-
-                            bool success = result.status == true;
-
-                            
-                            AlertMessage().showAlert(
-                              context,
-                              success ? "Register berhasil 🎉" : result.message,
-                              success,
-                            );
-
-                            if (success) {
-                              
-                              Future.delayed(const Duration(seconds: 2), () {
-                                Navigator.pushReplacementNamed(
-                                  context,
-                                  '/login',
-                                );
-                              });
-                            }
-                          }
-                        },
+                        onPressed: _register,
+                        child: const Text(
+                          "DAFTAR",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Sudah punya akun? ",
+                          style: TextStyle(color: textSoft),
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.pushReplacementNamed(
+                                context, '/login');
+                          },
+                          child: Text(
+                            "Login",
+                            style: TextStyle(
+                              color: brownAccent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -152,6 +144,7 @@ class _RegisterKasirViewState extends State<RegisterKasirView> {
     );
   }
 
+  
   Widget _input(
     TextEditingController c,
     String label,
@@ -163,31 +156,38 @@ class _RegisterKasirViewState extends State<RegisterKasirView> {
       child: TextFormField(
         controller: c,
         obscureText: obscure,
+        style: TextStyle(color: textLight),
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: primaryPurple),
+          labelStyle: TextStyle(color: textSoft),
+          prefixIcon: Icon(icon, color: brownAccent),
           filled: true,
-          fillColor: Colors.grey.shade100,
+          fillColor: const Color(0xFF2A2A2A),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,
           ),
         ),
-        validator: (v) => v!.isEmpty ? "$label wajib diisi" : null,
+        validator: (v) =>
+            v == null || v.isEmpty ? "$label wajib diisi" : null,
       ),
     );
   }
 
+  
   Widget _dropdownRole() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: DropdownButtonFormField<String>(
         value: role,
+        dropdownColor: cardDark,
+        style: TextStyle(color: textLight),
         decoration: InputDecoration(
           labelText: "Role",
-          prefixIcon: Icon(Icons.badge, color: primaryPurple),
+          labelStyle: TextStyle(color: textSoft),
+          prefixIcon: Icon(Icons.badge, color: brownAccent),
           filled: true,
-          fillColor: Colors.grey.shade100,
+          fillColor: const Color(0xFF2A2A2A),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,
@@ -197,33 +197,40 @@ class _RegisterKasirViewState extends State<RegisterKasirView> {
             .map(
               (e) => DropdownMenuItem<String>(
                 value: e,
-                child: Row(
-                  children: [
-                    Icon(
-                      e == "admin" ? Icons.admin_panel_settings : Icons.store,
-                      size: 18,
-                      color: primaryPurple,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(e),
-                  ],
+                child: Text(
+                  e,
+                  style: TextStyle(color: textLight),
                 ),
               ),
             )
             .toList(),
-        onChanged: (String? v) {
-          setState(() => role = v);
-        },
+        onChanged: (v) => setState(() => role = v),
         validator: (v) => v == null ? "Role wajib dipilih" : null,
       ),
     );
   }
-}
 
-UserService user = UserService();
-final formKey = GlobalKey<FormState>();
-TextEditingController name = TextEditingController();
-TextEditingController email = TextEditingController();
-TextEditingController password = TextEditingController();
-List roleChoice = ["admin", "User"];
-String? role;
+  
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final result = await user.registerUser({
+      "name": name.text,
+      "email": email.text,
+      "password": password.text,
+      "role": role,
+    });
+
+    AlertMessage().showAlert(
+      context,
+      result.message,
+      result.status,
+    );
+
+    if (result.status == true) {
+      Future.delayed(const Duration(seconds: 2), () {
+        Navigator.pushReplacementNamed(context, "/login");
+      });
+    }
+  }
+}

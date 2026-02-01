@@ -1,156 +1,287 @@
 import 'package:flutter/material.dart';
-import 'package:postman/models/user_login.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:postman/widgets/bottom_nav.dart';
 
 class DashboardView extends StatefulWidget {
-  const DashboardView({super.key});
+  const DashboardView({Key? key}) : super(key: key);
 
   @override
   State<DashboardView> createState() => _DashboardViewState();
 }
 
 class _DashboardViewState extends State<DashboardView> {
-  UserLogin userLogin = UserLogin();
-  String? nama;
-  String? role;
+  String name = "";
+  String role = "user";
 
-  getUserLogin() async {
-    var user = await userLogin.getUserLogin();
-    if (user.status != false) {
-      setState(() {
-        nama = user.nama_user;
-        role = user.role;
-      });
-    }
-  }
+  static const Color orange = Color(0xFFB86A2A);
+  static const Color dark = Color(0xFF0F0F0F);
+  static const Color card = Color(0xFF1C1C1C);
 
   @override
   void initState() {
     super.initState();
-    getUserLogin();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    setState(() {
+      name = prefs.getString("user_name") ?? "";
+      role = prefs.getString("user_role") ?? "user";
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        elevation: 0,
-        centerTitle: true,
-        title: const Text("Dashboard"),
-        foregroundColor: Colors.white,
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Color(0xFF6A1B9A),
-                Color(0xFFD81B60),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              Navigator.popAndPushNamed(context, '/login');
-            },
-          )
-        ],
-      ),
+    final roleText = role.toLowerCase() == "admin" ? "admin" : "user";
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+    return Scaffold(
+      backgroundColor: dark,
+      body: SafeArea(
         child: Column(
           children: [
-          
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF7B1FA2),
-                    Color(0xFFE91E63),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(20),
+            _header(roleText),
+            Expanded(child: _content()),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomNav(0),
+    );
+  }
+
+  
+  Widget _header(String roleText) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: const BoxDecoration(
+        color: orange,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.location_on, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+              const Text(
+                "Jakarta, Indonesia",
+                style: TextStyle(color: Colors.white),
               ),
-              child: Column(
-                children: [
-                  const CircleAvatar(
-                    radius: 35,
-                    backgroundColor: Colors.white,
-                    child: Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Color(0xFF7B1FA2),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    nama ?? "-",
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    role ?? "-",
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ],
-              ),
+              const Spacer(),
+              _headerIcon(Icons.shopping_cart),
+              const SizedBox(width: 8),
+              _headerIcon(Icons.notifications),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            "Halo $name 👋",
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
             ),
+          ),
 
-            const SizedBox(height: 20),
+          const SizedBox(height: 4),
 
-            
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: const [
-                    Icon(
-                      Icons.info,
-                      color: Color(0xFF7B1FA2),
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        "Selamat datang di Dashboard. Silakan kelola data sesuai dengan role Anda.",
-                        style: TextStyle(fontSize: 14),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          Text(
+            "Selamat anda terdaftar sebagai $roleText",
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
             ),
+          ),
 
-            const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
-        
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+          Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Row(
               children: [
-                dashboardMenu(Icons.person, "Profil"),
-                dashboardMenu(Icons.settings, "Pengaturan"),
-                dashboardMenu(Icons.history, "Riwayat"),
-                dashboardMenu(Icons.help, "Bantuan"),
+                Icon(Icons.search, color: Colors.grey),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "Cari kue favoritmu",
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ),
+                Icon(Icons.tune, color: Colors.grey),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  
+  Widget _content() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle("Promo Spesial"),
+          const SizedBox(height: 12),
+          _promoCard(),
+          const SizedBox(height: 24),
+          _sectionTitle("Kategori"),
+          const SizedBox(height: 12),
+          _categories(),
+          const SizedBox(height: 24),
+          _sectionTitle("Kue Unggulan"),
+          const SizedBox(height: 12),
+          _featuredRow(),
+        ],
+      ),
+    );
+  }
+
+  
+  Widget _promoCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("Waktu terbatas!",
+                    style: TextStyle(color: Colors.white70)),
+                const SizedBox(height: 6),
+                const Text(
+                  "Diskon kue pilihan",
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                const Text("Hingga 40%",
+                    style: TextStyle(color: Colors.orange)),
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: orange,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text("Belanja sekarang",
+                      style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset(
+              "assets/bakery.jpg",
+              width: 100,
+              height: 100,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  
+  Widget _categories() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _categoryItem("Cupcake", "assets/cupcake.jpg"),
+        _categoryItem("Kue kering", "assets/cookies.jpg"),
+        _categoryItem("Donat", "assets/dount.jpg"),
+        _categoryItem("Roti", "assets/bread.jpg"),
+      ],
+    );
+  }
+
+  Widget _categoryItem(String title, String asset) {
+    return Column(
+      children: [
+        ClipOval(
+          child: Image.asset(
+            asset,
+            width: 56,
+            height: 56,
+            fit: BoxFit.cover,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(title,
+            style:
+                const TextStyle(color: Colors.white70, fontSize: 12)),
+      ],
+    );
+  }
+
+  
+  Widget _featuredRow() {
+    return Row(
+      children: [
+        _productCard("Lapis legit", "assets/lapislegitt.jpg"),
+        const SizedBox(width: 12),
+        _productCard("Brownies coklat", "assets/brownies.jpg"),
+      ],
+    );
+  }
+
+  Widget _productCard(String title, String asset) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                asset,
+                height: 100,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(title,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            const Row(
+              children: [
+                Icon(Icons.star, size: 14, color: Colors.orange),
+                SizedBox(width: 4),
+                Text("4.8",
+                    style: TextStyle(color: Colors.white70)),
               ],
             ),
           ],
@@ -159,36 +290,30 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  Widget dashboardMenu(IconData icon, String title) {
+  
+  static Widget _headerIcon(IconData icon) {
     return Container(
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: Colors.white24,
+        borderRadius: BorderRadius.circular(8),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 32,
-            color: const Color(0xFF7B1FA2),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
+      child: Icon(icon, color: Colors.white),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title,
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold)),
+        const Text("Lihat semua",
+            style: TextStyle(color: Colors.white54)),
+      ],
     );
   }
 }

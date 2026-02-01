@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:postman/services/user.dart';
 import 'package:postman/widgets/alert.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -10,202 +11,136 @@ class LoginView extends StatefulWidget {
 }
 
 class _LoginViewState extends State<LoginView> {
-  UserService user = UserService();
+  final UserService user = UserService();
   final formKey = GlobalKey<FormState>();
-  TextEditingController email = TextEditingController();
-  TextEditingController password = TextEditingController();
-  bool isLoading = false;
+
+  final email = TextEditingController();
+  final password = TextEditingController();
+
+  bool loading = false;
   bool showPass = true;
+
+  final Color bg = const Color(0xFF121212);
+  final Color card = const Color(0xFF1E1E1E);
+  final Color field = const Color(0xFF2A2A2A);
+  final Color accent = const Color(0xFF9C5B2A);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        title: const Text("Login"),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.deepPurple,
-        elevation: 0,
-      ),
+      backgroundColor: bg,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 35),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(
-                  colors: [Colors.deepPurple, Colors.pink],
-                ),
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
               ),
-              child: Column(
-                children: const [
-                  Icon(
-                    Icons.lock_open,
-                    color: Colors.white,
-                    size: 50,
+              child: Stack(
+                children: [
+                  Image.asset(
+                    "assets/rotii.jpg",
+                    height: 260,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    "Login User",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    height: 260,
+                    color: Colors.black.withOpacity(0.5),
+                  ),
+                  const Positioned.fill(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Welcome Back",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          "Login to your account",
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ],
                     ),
-                  )
+                  ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 30),
 
-            
             Container(
+              margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: card,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 10,
-                    offset: Offset(0, 5),
-                  )
-                ],
               ),
               child: Form(
                 key: formKey,
                 child: Column(
                   children: [
-                    
                     TextFormField(
                       controller: email,
-                      decoration: InputDecoration(
-                        hintText: "Email",
-                        prefixIcon: const Icon(
-                          Icons.email,
-                          color: Colors.deepPurple,
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(15),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value!.isEmpty) {
-                          return 'Email harus diisi';
-                        }
-                        return null;
-                      },
+                      style: const TextStyle(color: Colors.white),
+                      decoration: _input("Email", Icons.email),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? "Email wajib diisi" : null,
                     ),
-
                     const SizedBox(height: 15),
 
-                    
                     TextFormField(
                       controller: password,
                       obscureText: showPass,
-                      decoration: InputDecoration(
-                        hintText: "Password",
-                        prefixIcon: const Icon(
-                          Icons.lock,
-                          color: Colors.deepPurple,
-                        ),
-                        suffixIcon: IconButton(
+                      style: const TextStyle(color: Colors.white),
+                      decoration: _input(
+                        "Password",
+                        Icons.lock,
+                        suffix: IconButton(
                           icon: Icon(
                             showPass
                                 ? Icons.visibility
                                 : Icons.visibility_off,
+                            color: Colors.white70,
                           ),
-                          onPressed: () {
-                            setState(() {
-                              showPass = !showPass;
-                            });
-                          },
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(15),
-                          borderSide: BorderSide.none,
+                          onPressed: () =>
+                              setState(() => showPass = !showPass),
                         ),
                       ),
-                      validator: (value) {
-                        if (value!.isEmpty) {
-                          return 'Password harus diisi';
-                        }
-                        return null;
-                      },
+                      validator: (v) =>
+                          v == null || v.isEmpty ? "Password wajib diisi" : null,
                     ),
 
                     const SizedBox(height: 25),
 
-                    
                     SizedBox(
                       width: double.infinity,
                       height: 50,
-                      child: ElevatedButton.icon(
-                        icon: const Icon(
-                          Icons.login,
-                          color: Colors.white, 
+                      child: ElevatedButton(
+                        onPressed: loading ? null : login,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
                         ),
-                        label: isLoading
+                        child: loading
                             ? const CircularProgressIndicator(
-                                color:
-                                    Color.fromARGB(255, 248, 246, 246),
+                                color: Colors.white,
                               )
                             : const Text(
                                 "LOGIN",
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepPurple,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        onPressed: () async {
-                          if (formKey.currentState!.validate()) {
-                            setState(() {
-                              isLoading = true;
-                            });
-
-                            var data = {
-                              "email": email.text,
-                              "password": password.text,
-                            };
-
-                            var result = await user.loginUser(data);
-
-                            setState(() {
-                              isLoading = false;
-                            });
-
-                            if (result.status == true) {
-                              AlertMessage()
-                                  .showAlert(context, result.message, true);
-                              Future.delayed(
-                                  const Duration(seconds: 2), () {
-                                Navigator.pushReplacementNamed(
-                                    context, '/dashboard');
-                              });
-                            } else {
-                              AlertMessage()
-                                  .showAlert(context, result.message, false);
-                            }
-                          }
-                        },
                       ),
                     ),
                   ],
@@ -216,5 +151,61 @@ class _LoginViewState extends State<LoginView> {
         ),
       ),
     );
+  }
+
+  InputDecoration _input(String hint, IconData icon, {Widget? suffix}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.white54),
+      prefixIcon: Icon(icon, color: accent),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: field,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  /// ======================
+  /// LOGIN LOGIC (FIXED)
+  /// ======================
+  Future<void> login() async {
+    if (!formKey.currentState!.validate()) return;
+
+    setState(() => loading = true);
+
+    final result = await user.loginUser({
+      "email": email.text,
+      "password": password.text,
+    });
+
+    if (!mounted) return;
+    setState(() => loading = false);
+
+    if (result.status == true) {
+      final prefs = await SharedPreferences.getInstance();
+
+      final userData = result.data?["user"];
+
+      prefs.setString(
+        "user_name",
+        userData?["nama_user"]?.toString() ?? "",
+      );
+
+      prefs.setString(
+        "user_role",
+        (userData?["role"] ?? "user").toString().toLowerCase(),
+      );
+
+      Navigator.pushReplacementNamed(context, "/dashboard");
+    } else {
+      AlertMessage().showAlert(
+        context,
+        result.message,
+        false,
+      );
+    }
   }
 }

@@ -1,62 +1,34 @@
 import 'dart:convert';
-import 'package:postman/models/response_data_map.dart';
-import 'package:postman/models/user_login.dart';
-import 'package:postman/services/url.dart' as url;
 import 'package:http/http.dart' as http;
+import '../models/user_login.dart';
+import '../models/response_data_map.dart';
+import 'url.dart' as url;
 
 class UserService {
-  Future registerUser(data) async {
-    var uri = Uri.parse(url.baseUrl + "/auth/register");
-    var register = await http.post(uri, body: data);
-    if (register.statusCode == 200) {
-      var data = json.decode(register.body);
-      if (data["status"] == true) {
-        ResponseDataMap response = ResponseDataMap(
-          status: true,
-          message: "Sukses menambah user",
-          data: data,
-        );
-        return response;
-      } else {
-        var message = '';
-        for (String key in data["message"].keys) {
-          message += data["message"][key][0].toString() + '\n';
-        }
-        ResponseDataMap response = ResponseDataMap(
-          status: false,
-          message: message,
-        );
-        return response;
-      }
-    } else {
-      ResponseDataMap response = ResponseDataMap(
-        status: false,
-        message: "gagal menambah user dengan code error ${register.statusCode}",
-      );
-      return response;
-    }
-  }
-
   Future loginUser(data) async {
     var uri = Uri.parse(url.baseUrl + "/auth/login");
     var register = await http.post(uri, body: data);
+
     if (register.statusCode == 200) {
-      var data = json.decode(register.body);
-      if (data["status"] == true) {
+      var dataJson = json.decode(register.body);
+
+      if (dataJson["status"] == true) {
         UserLogin userLogin = UserLogin(
-          status: data["status"],
-          token: data["token"],
-          message: data["message"],
-          id: data["user"]["id"],
-          nama_user: data["user"]["nama_user"],
-          email: data["user"]["email"],
-          role: data["user"]["role"],
+          status: dataJson["status"],
+          token: dataJson["token"],
+          message: dataJson["message"],
+          id: dataJson["user"]["id"],
+          nama_user: dataJson["user"]["nama_user"],
+          email: dataJson["user"]["email"],
+          role: dataJson["user"]["role"],
         );
+
         await userLogin.prefs();
+
         ResponseDataMap response = ResponseDataMap(
           status: true,
           message: "Sukses login user",
-          data: data,
+          data: dataJson,
         );
         return response;
       } else {
@@ -69,9 +41,12 @@ class UserService {
     } else {
       ResponseDataMap response = ResponseDataMap(
         status: false,
-        message: "gagal login user dengan code error ${register.statusCode}",
+        message:
+            "gagal login user dengan code error ${register.statusCode}",
       );
       return response;
     }
   }
+
+  Future registerUser(Map<String, String?> map) async {}
 }
