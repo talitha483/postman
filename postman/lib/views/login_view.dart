@@ -168,9 +168,6 @@ class _LoginViewState extends State<LoginView> {
     );
   }
 
-  /// ======================
-  /// LOGIN LOGIC (FIXED)
-  /// ======================
   Future<void> login() async {
     if (!formKey.currentState!.validate()) return;
 

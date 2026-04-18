@@ -13,7 +13,7 @@ class _BottomNavState extends State<BottomNav> {
   UserLogin userLogin = UserLogin();
   String? role;
 
-  // 🎨 DARK BAKERY COLOR
+  
   final Color bgDark = const Color(0xFF0F0F0F);
   final Color brownAccent = const Color(0xFF9C5B2A);
   final Color iconInactive = Colors.white54;
@@ -41,9 +41,9 @@ class _BottomNavState extends State<BottomNav> {
       if (index == 0) {
         Navigator.pushReplacementNamed(context, '/dashboard');
       } else if (index == 1) {
-        Navigator.pushReplacementNamed(context, '/movie');
+        Navigator.pushReplacementNamed(context, '/products');
       }
-    } else if (role == "User") {
+    } else if (role == "user") {
       if (index == 0) {
         Navigator.pushReplacementNamed(context, '/dashboard');
       } else if (index == 1) {
@@ -73,14 +73,14 @@ class _BottomNavState extends State<BottomNav> {
       return _buildNav([
         const BottomNavigationBarItem(
           icon: Icon(Icons.home_rounded),
-          label: 'Home',
+          label: 'Beranda',
         ),
         const BottomNavigationBarItem(
           icon: Icon(Icons.file_copy_rounded),
-          label: 'Product',
+          label: 'Productssss',
         ),
       ]);
-    } else if (role == "User") {
+    } else if (role == "user") {
       return _buildNav([
         const BottomNavigationBarItem(
           icon: Icon(Icons.home_rounded),
