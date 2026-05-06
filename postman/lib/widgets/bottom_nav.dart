@@ -13,7 +13,6 @@ class _BottomNavState extends State<BottomNav> {
   UserLogin userLogin = UserLogin();
   String? role;
 
-  
   final Color bgDark = const Color(0xFF0F0F0F);
   final Color brownAccent = const Color(0xFF9C5B2A);
   final Color iconInactive = Colors.white54;
@@ -48,6 +47,8 @@ class _BottomNavState extends State<BottomNav> {
         Navigator.pushReplacementNamed(context, '/dashboard');
       } else if (index == 1) {
         Navigator.pushReplacementNamed(context, '/pesan');
+      } else if (index == 2) {
+        Navigator.pushReplacementNamed(context, '/history');
       }
     }
   }
@@ -69,30 +70,32 @@ class _BottomNavState extends State<BottomNav> {
 
   @override
   Widget build(BuildContext context) {
-    if (role == "admin") {
-      return _buildNav([
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.home_rounded),
-          label: 'Beranda',
-        ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.file_copy_rounded),
-          label: 'Productssss',
-        ),
-      ]);
-    } else if (role == "user") {
-      return _buildNav([
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.home_rounded),
-          label: 'Home',
-        ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.shopping_bag_rounded),
-          label: 'Pesanan',
-        ),
-      ]);
-    } else {
-      return const SizedBox();
-    }
+    return role == "admin"
+        ? _buildNav([
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.home_rounded),
+              label: 'Beranda',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.file_copy_rounded),
+              label: 'Products',
+            ),
+          ])
+        : role == "user"
+        ? _buildNav([                          // ✅ diganti pakai _buildNav
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.card_giftcard_rounded),
+              label: 'Pesan',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.history_rounded),
+              label: 'History',
+            ),
+          ])
+        : const SizedBox();
   }
 }

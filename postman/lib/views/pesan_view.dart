@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:postman/controllers/cartProvider.dart';
+import 'package:postman/models/cart.dart';
+import 'package:postman/models/movie_model.dart';
+import 'package:postman/services/DBHelper.dart';
+import 'package:postman/services/movie.dart';
 import 'package:postman/widgets/bottom_nav.dart';
+import 'package:badges/badges.dart' as badges;
 
 class PesanView extends StatefulWidget {
   const PesanView({super.key});
@@ -9,16 +15,71 @@ class PesanView extends StatefulWidget {
 }
 
 class _PesanViewState extends State<PesanView> {
-  
+  final DBHelper dBHelper = DBHelper();
+  final CartProvider cartProvider = CartProvider();
+  final ProdukServices produkServices = ProdukServices();
+
+  List? produk;
+
+  @override
+  void initState() {
+    super.initState();
+    getProduk();
+    updateCount();
+  }
+
+  void getProduk() async {
+    var result = await produkServices.getBarangUser();
+    setState(() {
+      produk = result.data;
+    });
+  }
+
+  void updateCount() async {
+    await cartProvider.getData();
+    setState(() {
+      cartProvider.counter = cartProvider.cart.length;
+    });
+  }
+
+  void saveData(int index) async {
+    if (produk == null) return;
+
+    var detail = await dBHelper.getCartListDetail(index);
+    var qty = 0;
+
+    if (detail.isNotEmpty) {
+      qty = detail[0].quantity;
+    }
+
+    var item = produk![index] as BarangModel;
+
+    dBHelper
+        .insert(
+          Cart(
+            id: index,
+            id_barang: item.id.toString(),
+            title: item.namaBarang,
+            voteaverage: 0,
+            overview: item.deskripsi,
+            quantity: qty + 1,
+            posterpath: item.image ?? "",
+          ),
+        )
+        .then((value) {
+          updateCount();
+          debugPrint('Product Added to cart');
+        });
+  }
+
   final Color bgDark = const Color(0xFF0F0F0F);
   final Color cardDark = const Color(0xFF1C1C1C);
   final Color brownAccent = const Color(0xFF9C5B2A);
   final Color textLight = Colors.white;
   final Color textSoft = Colors.white60;
 
-
-  String formatRupiah(int value) {
-    return "Rp${value.toString().replaceAllMapped(
+  String formatRupiah(num value) {
+    return "Rp${value.toStringAsFixed(0).replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
       (match) => '.',
     )}";
@@ -39,57 +100,69 @@ class _PesanViewState extends State<PesanView> {
           style: TextStyle(
             color: textLight,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-            fontSize: 18,
           ),
         ),
-      ),
 
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _orderCard(
-            status: "Completed",
-            statusColor: Colors.green,
-            namaProduk: "Chocolate Croissant",
-            toko: "Sweet Oven Bakery",
-            jumlah: 2,
-            total: formatRupiah(18000),
-            asset: "assets/croissant.jpg",
+        actions: [
+          badges.Badge(
+            badgeContent: ListenableBuilder(
+              listenable: cartProvider,
+              builder: (context, child) {
+                return Text(
+                  cartProvider.cart.isEmpty ? '0' : '${cartProvider.counter}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+              },
+            ),
+            position: badges.BadgePosition.topEnd(top: 0, end: 2),
+            child: IconButton(
+              onPressed: () {
+                Navigator.pushNamed(context, "/cartScreen");
+              },
+              icon: const Icon(Icons.shopping_cart, color: Colors.white),
+            ),
           ),
-          _orderCard(
-            status: "On Delivery",
-            statusColor: Colors.orange,
-            namaProduk: "Red Velvet Cake",
-            toko: "Sweet Oven Bakery",
-            jumlah: 1,
-            total: formatRupiah(25000),
-            asset: "assets/cake.jpg",
-          ),
-          _orderCard(
-            status: "Preparing",
-            statusColor: Colors.blueAccent,
-            namaProduk: "Sourdough Bread",
-            toko: "Sweet Oven Bakery",
-            jumlah: 3,
-            total: formatRupiah(32000),
-            asset: "assets/sourdough.jpg",
-          ),
+          const SizedBox(width: 20.0),
         ],
       ),
+
+      body: produk == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: produk!.length,
+              itemBuilder: (context, index) {
+                var item = produk![index] as BarangModel;
+
+                return _orderCard(
+                  index: index,
+                  status: "Available",
+                  statusColor: Colors.green,
+                  namaProduk: item.namaBarang ?? "-",
+                  toko: "My Store",
+                  jumlah: item.stok ?? 0,
+                  total: formatRupiah(item.harga ?? 0),
+                  imageUrl: item.image ?? "",
+                );
+              },
+            ),
 
       bottomNavigationBar: BottomNav(1),
     );
   }
 
   Widget _orderCard({
+    required int index,
     required String status,
     required Color statusColor,
     required String namaProduk,
     required String toko,
     required int jumlah,
     required String total,
-    required String asset,
+    required String imageUrl,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -97,69 +170,42 @@ class _PesanViewState extends State<PesanView> {
       decoration: BoxDecoration(
         color: cardDark,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.4),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                toko,
-                style: TextStyle(
-                  color: textLight,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              Text(toko, style: TextStyle(color: textLight)),
+              Text(status, style: TextStyle(color: statusColor)),
             ],
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-        
           Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Image.asset(
-                  asset,
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  imageUrl,
                   width: 70,
                   height: 70,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Icon(
-                    Icons.cake,
-                    color: brownAccent,
-                    size: 42,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 70,
+                    height: 70,
+                    color: cardDark,
+                    child: const Icon(
+                      Icons.image_not_supported,
+                      color: Colors.white38,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,17 +214,13 @@ class _PesanViewState extends State<PesanView> {
                       namaProduk,
                       style: TextStyle(
                         color: textLight,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
-                      "$jumlah item",
-                      style: TextStyle(
-                        color: textSoft,
-                        fontSize: 13,
-                      ),
+                      "Stok: $jumlah",
+                      style: TextStyle(color: textSoft, fontSize: 12),
                     ),
                   ],
                 ),
@@ -186,29 +228,42 @@ class _PesanViewState extends State<PesanView> {
             ],
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                total,
-                style: TextStyle(
-                  color: brownAccent,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              // ✅ DIPERBAIKI: bungkus Flexible agar tidak overflow
+              Flexible(
+                child: Text(
+                  total,
+                  style: TextStyle(color: brownAccent),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
                 ),
               ),
-              TextButton(
-                onPressed: () {},
-                style: TextButton.styleFrom(
-                  foregroundColor: brownAccent,
-                ),
-                child: const Text(
-                  "View Detail",
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
+
+              Row(
+                mainAxisSize: MainAxisSize.min, // ✅ agar Row tombol tidak melebar
+                children: [
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: brownAccent,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      saveData(index);
+                    },
+                    child: const Text("Add to Cart"),
+                  ),
+                  TextButton(
+                    onPressed: () {},
+                    child: const Text("Detail"),
+                  ),
+                ],
               ),
             ],
           ),

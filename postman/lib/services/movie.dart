@@ -9,7 +9,7 @@ import 'package:postman/services/url.dart' as url;
 class ProdukServices {
 
   // =========================
-  // 🔹 GET BARANG (AMAN)
+  // 🔹 GET BARANG ADMIN
   // =========================
   Future<ResponseDataList> getbarang() async {
     UserLogin userLogin = UserLogin();
@@ -26,14 +26,11 @@ class ProdukServices {
 
     var response = await http.get(
       uri,
-      headers: {  
+      headers: {
         "Authorization": "Bearer ${user.token}",
         "Accept": "application/json",
       },
     );
-
-    print("GET STATUS: ${response.statusCode}");
-    print("GET BODY: ${response.body}");
 
     if (response.statusCode == 200) {
       var jsonData = json.decode(response.body);
@@ -58,7 +55,62 @@ class ProdukServices {
   }
 
   // =========================
-  // 🔹 INSERT & UPDATE (FIXED)
+  // 🔹 GET BARANG USER ✅ (FIX DIPINDAH KE DALAM CLASS)
+  // =========================
+  Future<ResponseDataList> getBarangUser() async {
+    var uri = Uri.parse("${url.baseUrl}/user/getbarang");
+
+    UserLogin userLogin = UserLogin();
+    var user = await userLogin.getUserLogin();
+
+    if (user.status == false || user.token == null) {
+      return ResponseDataList(
+        status: false,
+        message: 'anda belum login / token invalid',
+      );
+    }
+
+    var response = await http.get(
+      uri,
+      headers: {
+        "Authorization": "Bearer ${user.token}",
+        "Accept": "application/json",
+      },
+    );
+
+    print("USER GET STATUS: ${response.statusCode}");
+    print("USER GET BODY: ${response.body}");
+
+    if (response.statusCode == 200) {
+      var data = json.decode(response.body);
+
+      if (data["status"] == true) {
+        List<BarangModel> listBarang = (data["data"] as List)
+            .map((r) => BarangModel.fromJson(r))
+            .toList();
+
+        return ResponseDataList(
+          status: true,
+          message: 'success load data',
+          data: listBarang,
+        );
+      } else {
+        return ResponseDataList(
+          status: false,
+          message: 'Failed load data',
+        );
+      }
+    }
+
+    return ResponseDataList(
+      status: false,
+      message:
+          "gagal load barang dengan code error ${response.statusCode}",
+    );
+  }
+
+  // =========================
+  // 🔹 INSERT & UPDATE
   // =========================
   Future<ResponseDataMap> insertBarang(request, image, id) async {
     UserLogin userLogin = UserLogin();
@@ -73,7 +125,6 @@ class ProdukServices {
 
     Uri uri;
 
-    // 🔥 cek insert / update
     if (id == null) {
       uri = Uri.parse("${url.baseUrl}/admin/insertbarang");
     } else {
@@ -82,44 +133,40 @@ class ProdukServices {
 
     var requestMultipart = http.MultipartRequest("POST", uri);
 
-    // 🔐 HEADER (FIXED)
     requestMultipart.headers.addAll({
       "Authorization": "Bearer ${user.token}",
       "Accept": "application/json",
     });
 
-    // 🔥 FIELD (FIX: pastikan string semua)
-    requestMultipart.fields['nama_barang'] = request["nama_barang"].toString();
-    requestMultipart.fields['deskripsi'] = request["deskripsi"].toString();
-    requestMultipart.fields['harga'] = request["harga"].toString();
-    requestMultipart.fields['stok'] = request["stok"].toString();
+    requestMultipart.fields['nama_barang'] =
+        request["nama_barang"].toString();
+    requestMultipart.fields['deskripsi'] =
+        request["deskripsi"].toString();
+    requestMultipart.fields['harga'] =
+        request["harga"].toString();
+    requestMultipart.fields['stok'] =
+        request["stok"].toString();
 
-    // 📸 IMAGE (FIXED lebih aman)
     if (image != null) {
-  requestMultipart.files.add(
-    await http.MultipartFile.fromPath(
-      'image',
-      image.path,
-    ),
-  );
-}
+      requestMultipart.files.add(
+        await http.MultipartFile.fromPath(
+          'image',
+          image.path,
+        ),
+      );
+    }
 
     var res = await requestMultipart.send();
     var result = await http.Response.fromStream(res);
 
-    print("INSERT/UPDATE STATUS: ${res.statusCode}");
-    print("INSERT/UPDATE BODY: ${result.body}");
-
     if (res.statusCode == 200) {
-  var data = json.decode(result.body);
+      var data = json.decode(result.body);
 
-  print("PARSED DATA: $data");
-
-  return ResponseDataMap(
-    status: data["status"] ?? data["success"] ?? false,
-    message: data["message"] ?? data["msg"] ?? "Berhasil",
-  );
-}
+      return ResponseDataMap(
+        status: data["status"] ?? data["success"] ?? false,
+        message: data["message"] ?? data["msg"] ?? "Berhasil",
+      );
+    }
 
     return ResponseDataMap(
       status: false,
@@ -128,7 +175,7 @@ class ProdukServices {
   }
 
   // =========================
-  // 🔹 DELETE (SUDAH BENAR)
+  // 🔹 DELETE
   // =========================
   Future<ResponseDataMap> deleteBarang(int? id) async {
     UserLogin userLogin = UserLogin();
@@ -150,9 +197,6 @@ class ProdukServices {
         "Accept": "application/json",
       },
     );
-
-    print("DELETE STATUS: ${response.statusCode}");
-    print("DELETE BODY: ${response.body}");
 
     if (response.statusCode == 200) {
       var data = json.decode(response.body);

@@ -32,14 +32,15 @@ class AlertMessage {
         child: Row(
           children: [
             Icon(Icons.favorite, color: const Color.fromARGB(255, 175, 106, 40)),
-            Padding(
-              padding: EdgeInsets.only(left: 8.0),
-              child: Text(
-                message,
-                style: TextStyle(color: const Color.fromARGB(255, 0, 0, 0)),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: 8.0),
+                child: Text(
+                  message,
+                  style: TextStyle(color: const Color.fromARGB(255, 0, 0, 0)),
+                ),
               ),
             ),
-            const Spacer(),
             TextButton(
               onPressed: () => {debugPrint("Undid")},
               child: Text("X"),
